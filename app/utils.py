@@ -8,7 +8,7 @@ import json
 from ultralytics import YOLO
 import os
 
-model = YOLO("app/model/bestNew32_1.pt")
+model = YOLO("app/model/model_finetune.pt")
 def matchingImage(current_image, template_image):
     # Set Image For Matching
     current_image = cv2.cvtColor(np.array(current_image), cv2.COLOR_RGB2BGR)
@@ -31,24 +31,24 @@ def predictPothole(image_path):
 
     results = model.predict(
         image_path,
-        conf=0.8,
+        conf=0.7,
         save=False,
         show=False,
         project="results"
     )
-    
     if results and len(results[0].boxes) > 0:
-
         plotted = results[0].plot()
-
         _, buffer = cv2.imencode(".jpg", plotted)
 
         image_base64 = base64.b64encode(buffer).decode("utf-8")
 
-        # confidence = float(results[0].boxes[0].conf[0])
+        # Get class names (pothole and manpothole)
+        detected_classes = results[0].boxes.cls.tolist()
+        class_names = results[0].names
+        labels = [class_names[int(cls)] for cls in detected_classes]
 
         print("Pothole detected")
-        return json.dumps({"pothole": True, "image": image_base64})
+        return json.dumps({"pothole": True, "image": image_base64, "labels": labels})
 
     return(json.dumps({"pothole": False})) 
 
